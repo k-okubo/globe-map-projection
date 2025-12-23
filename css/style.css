@@ -1,0 +1,128 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0b0e14;
+  color: #e6e6e6;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  overflow: hidden;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(20, 24, 34, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  backdrop-filter: blur(6px);
+  user-select: none;
+  flex-wrap: wrap;
+}
+
+#hud label {
+  font-size: 13px;
+  opacity: 0.9;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+#hud select,
+#hud input[type="checkbox"] {
+  accent-color: #7aa2ff;
+}
+
+#hud button {
+  background: rgba(255, 255, 255, 0.10);
+  color: #e6e6e6;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+#hud button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 18px;
+  letter-spacing: 0.3px;
+}
+
+#loading .box {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(20, 24, 34, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+#hint {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+#hint .box {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(20, 24, 34, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 480px) {
+  #hud {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    padding: 8px 10px;
+    gap: 8px;
+    max-width: none;
+  }
+
+  #hud label {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  #hud select {
+    font-size: 12px;
+    padding: 2px 6px;
+    max-width: 160px;
+  }
+
+  #hud button {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+}

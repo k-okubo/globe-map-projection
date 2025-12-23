@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Globe Map Projection</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="c"></canvas>
+
+    <div id="hud">
+      <label>
+        Projection
+        <select id="projection">
+          <option value="equirect">Equirectangular</option>
+          <option value="mercator">Mercator</option>
+        </select>
+      </label>
+
+      <label>
+        Graticule
+        <input id="graticule" type="checkbox" checked />
+      </label>
+
+      <label>
+        GeoJSON
+        <select id="dataset">
+          <option value="data/ne_110m_coastline.geojson">110m_coastline</option>
+          <option value="data/ne_50m_coastline.geojson">50m_coastline</option>
+          <option value="data/ne_10m_coastline.geojson">10m_coastline</option>
+        </select>
+      </label>
+
+      <button id="reset" type="button">Reset</button>
+    </div>
+
+    <div id="loading">
+      <div class="box">Loading GeoJSON…</div>
+    </div>
+
+    <div id="hint">
+      <div class="box">Drag to rotate · Mouse wheel to zoom</div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
