@@ -22,12 +22,11 @@ vec2 project_equirect(float lon, float lat) {
 
 vec2 project_mercator(float lon, float lat) {
   // Clamp to avoid infinity near poles
-  float maxLat = radians(85.0);
+  float maxLat = radians(89.0);
   float clat = clamp(lat, -maxLat, maxLat);
   float y = log(tan(PI * 0.25 + clat * 0.5));
-  // Normalize y so that lat=±85deg roughly maps to ±1
-  float yMax = log(tan(PI * 0.25 + maxLat * 0.5));
-  return vec2(lon / PI, y / yMax);  // x in [-1,1], y in [-1,1]
+  float cy = clamp(y, -PI, PI);
+  return vec2(lon / PI, cy / PI);  // x in [-1,1], y in [-1,1]
 }
 
 void xyz_to_lonlat(vec3 p, out float lon, out float lat) {
