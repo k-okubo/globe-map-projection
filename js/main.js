@@ -2,6 +2,7 @@ const canvas = document.getElementById("c");
 const loadingEl = document.getElementById("loading");
 const projectionSel = document.getElementById("projection");
 const graticuleChk = document.getElementById("graticule");
+const centerChk = document.getElementById("center");
 const datasetSel = document.getElementById("dataset");
 const resetBtn = document.getElementById("reset");
 
@@ -74,7 +75,8 @@ const PROJECTIONS = {
   mercator: { id: 1, dragScaleX: 2.0, dragScaleY: 1.8 },
 };
 
-let program;
+let map_program;
+let screen_program;
 let u_rotLoc, u_scaleLoc, u_aspectLoc, u_projectionLoc;
 
 let vaoGeo = null;
@@ -85,6 +87,9 @@ let gratCount = 0;
 
 let vaoEquator = null;
 let equatorCount = 0;
+
+let vaoCenterLines = null;
+let centerLinesCount = 0;
 
 let scale = 1.0;
 
@@ -229,6 +234,43 @@ function createVAOFromInterleaved(buffer) {
   return { vao, vbo };
 }
 
+function buildLineSegmentsFrom2DLines(lines) {
+  const out = [];
+  for (const line of lines) {
+    for (let i = 0; i + 1 < line.length; i++) {
+      const p0 = line[i];
+      const p1 = line[i + 1];
+      // vertex 0
+      out.push(p0[0], p0[1]);
+      // vertex 1
+      out.push(p1[0], p1[1]);
+    }
+  }
+  return new Float32Array(out);
+}
+
+function createVAOFrom2DInterleaved(buffer) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, buffer, gl.STATIC_DRAW);
+
+  const stride = 2 * 4; // float bytes
+  let offset = 0;
+
+  // a_pos (loc=0)
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, stride, offset);
+  offset += 2 * 4;
+
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+  return { vao, vbo };
+}
+
 // ---------- Graticule generation ----------
 function buildGraticule(stepDeg = 10) {
   const lines = [];
@@ -254,6 +296,13 @@ function buildEquator() {
   const pts = [];
   for (let lon = -180; lon <= 180; lon += 1) pts.push([lon, 0]);
   return [pts];
+}
+
+function buildCenterLines() {
+  const lines = [];
+  lines.push([[0, -1], [0, 1]]); // center vertical
+  lines.push([[-1, 0], [1, 0]]); // center horizontal
+  return lines;
 }
 
 // ---------- Interaction handling ----------
@@ -300,16 +349,16 @@ function scaleAt(factor) {
 
 // ---------- Load & init ----------
 async function init() {
-  const [vs, fs] = await Promise.all([fetchText("./shaders/map.vert"), fetchText("./shaders/map.frag")]);
+  const [mvs, mfs] = await Promise.all([fetchText("./shaders/map.vert"), fetchText("./shaders/map.frag")]);
 
-  program = createProgram(vs, fs);
-  gl.useProgram(program);
+  map_program = createProgram(mvs, mfs);
+  gl.useProgram(map_program);
 
   // Uniform locations
-  u_rotLoc = gl.getUniformLocation(program, "u_rot");
-  u_scaleLoc = gl.getUniformLocation(program, "u_scale");
-  u_aspectLoc = gl.getUniformLocation(program, "u_aspect");
-  u_projectionLoc = gl.getUniformLocation(program, "u_projection");
+  u_rotLoc = gl.getUniformLocation(map_program, "u_rot");
+  u_scaleLoc = gl.getUniformLocation(map_program, "u_scale");
+  u_aspectLoc = gl.getUniformLocation(map_program, "u_aspect");
+  u_projectionLoc = gl.getUniformLocation(map_program, "u_projection");
 
   // Static graticule
   const gratLines = buildGraticule(10);
@@ -325,12 +374,23 @@ async function init() {
   vaoEquator = eqObj.vao;
   equatorCount = eqBuf.length / 7;
 
+  const [svs, sfs] = await Promise.all([fetchText("./shaders/screen.vert"), fetchText("./shaders/screen.frag")]);
+  screen_program = createProgram(svs, sfs);
+
+  // Center Lines
+  const centerLines = buildCenterLines();
+  const centerBuf = buildLineSegmentsFrom2DLines(centerLines);
+  const centerObj = createVAOFrom2DInterleaved(centerBuf);
+  vaoCenterLines = centerObj.vao;
+  centerLinesCount = centerBuf.length / 2;
+
   // Load GeoJSON initially
   await loadGeoJSON(datasetSel.value);
 
   // UI events
   projectionSel.addEventListener("change", () => draw());
   graticuleChk.addEventListener("change", () => draw());
+  centerChk.addEventListener("change", () => draw());
   datasetSel.addEventListener("change", async () => {
     await loadGeoJSON(datasetSel.value);
     draw();
@@ -502,7 +562,7 @@ function draw() {
   gl.clearColor(0.04, 0.05, 0.08, 1.0);
   gl.clear(gl.COLOR_BUFFER_BIT);
 
-  gl.useProgram(program);
+  gl.useProgram(map_program);
 
   // uniforms
   gl.uniformMatrix3fv(u_rotLoc, false, rot);
@@ -529,6 +589,14 @@ function draw() {
   if (vaoGeo && geoCount > 0) {
     gl.bindVertexArray(vaoGeo);
     gl.drawArrays(gl.LINES, 0, geoCount);
+  }
+
+  // Draw Center Lines
+  if (centerChk.checked) {
+    gl.useProgram(screen_program);
+    gl.bindVertexArray(vaoCenterLines);
+    gl.lineWidth(2);
+    gl.drawArrays(gl.LINES, 0, centerLinesCount);
   }
 
   gl.bindVertexArray(null);
